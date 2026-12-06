@@ -43,12 +43,12 @@ flowchart LR
 
 ## 2. Phân công đều cho 3 thành viên
 
-| Hạng mục | Thành viên A *(MDP Cải tiến Lead)* | Thành viên B *(A\* & MDP Cơ bản Lead)* | Thành viên C *(Benchmark & Thí nghiệm Lead)* |
+| Hạng mục | Thành viên A *(MDP Cải tiến)* | Thành viên B *(MDP Cơ bản)* | Thành viên C *(A\* Baseline)* |
 |---|---|---|---|
-| **Code thuật toán** | Cài `MDPModel` đọc động `obs` + **MDP Cải tiến (Finite-Horizon VI + Early-Stop + Cache + Fallback)** trong `agent.py`. | Cài **A\* Online Replanning** (`experiments/astar_agent.py`) + **MDP Cơ bản (Stationary VI)** (`experiments/mdp_basic_agent.py`). | Cài **Benchmark Pipeline** (`experiments/run_benchmarks.py`) + bộ **4 bản đồ ẩn tự thiết kế** (hành lang hẹp, bẫy chữ U, cản dày, $12\times 12$). |
-| **Test & Công cụ** | Viết `tests/test_mdp_model.py` đối chiếu từng xác suất & reward với `Warehouse.transition_outcomes()` đảm bảo sai số $= 0.0$. | Viết script **vẽ Policy Arrows & Value Heatmap** + đối chiếu quỹ đạo A\* vs MDP cơ bản vs MDP cải tiến. | Viết script xuất JSON tự động vào `results/` + vẽ 3–4 biểu đồ (so sánh 3 phiên bản, sweep `slip`, sweep $\gamma$, sweep `max_steps`). |
-| **Kiểm thử chéo *(Bắt buộc)*** | Review & test code **A\* + MDP cơ bản** của **B** (kiểm tra tính admissible của heuristic A\* & độ hội tụ VI). | Review & test **Benchmark Pipeline + số liệu JSON + 4 map ẩn** của **C** (kiểm tra tính tái lập seed). | Review & stress-test **`agent.py` bản nộp** của **A** (test stdlib-only, cold-start không cache, edge-case `slip=0/0.5/1.0`, `max_steps=15`, chạy trên `evaluate.py` & `web/server.py`). |
-| **Phần Báo cáo** | Thiết kế MDP (PEAS + Bellman), kiến trúc `agent.py` (5 tối ưu hóa), tài nguyên tính toán. | Cơ sở lý thuyết A\* vs MDP cơ bản, hình trực quan Policy/Value & lý do chọn phương pháp. | Phương pháp đánh giá, bảng kết quả 30 & 300 episodes, biểu đồ nhạy cảm, phân tích ca thất bại & hướng cải tiến. |
+| **Thuật toán phụ trách** | **MDP Cải tiến** (`agent.py` — Finite-Horizon VI $\gamma=1.0$ + Early-Stop + Cache + Fallback). | **MDP Cơ bản** (`experiments/mdp_basic_agent.py` — Stationary VI $\gamma=0.99$ + Policy Extraction). | **A\* Online Replanning** (`experiments/astar_agent.py` — Manhattan 2 giai đoạn + replanning khi trượt). |
+| **Test & Công cụ** | Viết `tests/test_mdp_model.py` đối chiếu `MDPModel` với `Warehouse.transition_outcomes()` sai số $= 0.0$; kiểm tra tái lập số liệu. | Viết script **vẽ Policy Arrows & Value Heatmap** (`experiments/visualize_policy.py`) + chạy thí nghiệm $\gamma$ & `max_steps`. | Viết **Benchmark Pipeline** (`experiments/run_benchmarks.py`), bộ **4 bản đồ ẩn tự thiết kế** + vẽ biểu đồ PNG. |
+| **Kiểm thử chéo *(Bắt buộc)*** | Review & test **MDP Cơ bản** của **B** (kiểm tra độ hội tụ VI & tính đúng của Policy Extraction). | Review & test **A\* + Benchmark Pipeline + 4 map ẩn** của **C** (kiểm tra tính admissible & tái lập seed). | Review & stress-test **`agent.py` (MDP Cải tiến)** của **A** (test stdlib-only, cold-start, `slip=0/0.5/1.0`, `max_steps=15`, map $20\times 20$). |
+| **Phần Báo cáo** | Mô hình hóa MDP (PEAS + Bellman), kiến trúc `agent.py` (5 tối ưu hóa), tài nguyên tính toán. | Lý thuyết Stationary VI, hình trực quan Policy/Value, phân tích độ nhạy $\gamma$ & `max_steps`. | Lý thuyết A\* Baseline, bảng kết quả 30 & 300 episodes, biểu đồ `slip` & map ẩn, phân tích ca thất bại & hướng cải tiến. |
 
 > **Mẹo:** Dùng repo GitHub private từ Ngày 1: mỗi bạn làm trên 1 nhánh riêng, tạo Pull Request để người kia review và comment kiểm thử chéo trước khi merge. Lịch sử commit + PR là minh chứng tốt nhất cho `contributions.md`.
 
@@ -69,8 +69,8 @@ flowchart LR
   4. Đọc kỹ `core/environment.py` (tập trung vào `move()`, `transition_outcomes()`, `observation()`, `step()`) và `core/runner.py` để nắm rõ: mỗi episode khởi tạo mới `Agent()`, không chỉnh sửa `core/` và `web/`.
   5. Tạo 3 nhánh làm việc riêng từ `main`:
      * **A:** `git checkout -b feat/mdp-improved`
-     * **B:** `git checkout -b feat/astar-mdp-basic`
-     * **C:** `git checkout -b feat/benchmarks`
+     * **B:** `git checkout -b feat/mdp-basic`
+     * **C:** `git checkout -b feat/astar-bench`
 * **Đầu ra cuối Ngày 1:** Cả 3 máy chạy mượt `evaluate.py` và web UI; cả 3 đã ở trên nhánh Git riêng; thống nhất cấu trúc thư mục làm việc (`experiments/`, `results/`, `tests/`).
 
 #### Ngày 2 — Ôn lý thuyết cốt lõi, tính tay Bellman & chốt giao diện nội bộ
@@ -85,39 +85,32 @@ flowchart LR
      * `experiments/mdp_basic_agent.py` → `Agent` (MDP cơ bản, có tham số cấu hình `gamma`, mặc định `0.99`)
 * **Đầu ra cuối Ngày 2:** Cả 3 nắm chắc công thức Bellman và quy tắc môi trường; chốt xong cấu trúc API cho thư mục `experiments/`.
 
-#### Ngày 3 — Code vòng 1: Lõi `MDPModel`, `A*` và Khung Benchmark + 4 Map ẩn
+#### Ngày 3 — Code vòng 1: Lõi `MDPModel`, `MDP Cơ bản` và `A*` + 4 Map ẩn
 * **Thành viên A (`feat/mdp-improved`):**
   1. Viết `MDPModel` trong `agent.py` đọc động toàn bộ từ `obs`: `grid`, `pickup`, `goal`, `slip_probability`, `rewards`; sinh danh sách toàn bộ trạng thái hợp lệ `(r, c, carrying)` (bỏ qua ô `#`).
   2. Cài `transitions(state, action)` trả về danh sách `(prob, next_state, reward, terminal)` khớp tuyệt đối `Warehouse.move()` và `Warehouse.transition_outcomes()` (cộng dồn `prob` khi nhiều hướng trượt cùng đâm tường giữ nguyên vị trí).
   3. Viết `tests/test_mdp_model.py` so sánh `MDPModel.transitions(s, a)` với `Warehouse.transition_outcomes(s, a)` trên toàn bộ trạng thái của `warehouse_a/b/c` với `slip ∈ {0.0, 0.2, 0.5}`, kiểm tra sai số `< 1e-12`.
-* **Thành viên B (`feat/astar-mdp-basic`):**
-  1. Tạo `experiments/astar_agent.py` với lớp `Agent` (`reset(obs)`, `act(obs)`).
-  2. Cài hàm heuristic Manhattan 2 giai đoạn $h(r, c, \text{carrying})$ và A\* Graph Search bằng `heapq` (`g_score`, `came_from`, trạng thái đích `carrying == True and (r, c) == goal`).
-  3. Cài **Online Replanning**: lưu đường đi hiện tại; mỗi lượt `act(obs)` nếu vị trí thực tế khác vị trí dự kiến (do bị trượt) thì lập lại kế hoạch từ vị trí hiện tại; có fallback trả hành động hợp lệ nếu map không có đường đi.
-  4. Chạy thử `python evaluate.py --agent experiments/astar_agent.py --seeds 10 --slip 0.0` (phải đạt `100%`) và `--slip 0.2`.
-* **Thành viên C (`feat/benchmarks`):**
-  1. Tạo `experiments/custom_maps.py` chứa 4 bản đồ ẩn tự thiết kế (mỗi map xác nhận hợp lệ qua `parse_grid` và có đường `S -> P -> G`):
-     * `narrow_corridor` ($8 \times 8$, hành lang hẹp 1 ô nhiều tường sát cạnh)
-     * `u_trap` ($8 \times 8$, vật cản chữ U chắn trước `P` và `G`)
-     * `dense_obstacles` ($8 \times 8$, mật độ vật cản `#` cao ~35%)
-     * `large_12x12` ($12 \times 12$, kiểm tra khả năng mở rộng)
-  2. Tạo khung `experiments/run_benchmarks.py` dùng `core.runner.load_agent`, `run_episode`, `evaluate` để chạy hàng loạt agent theo cấu hình `(maps, seeds, slip, max_steps)`.
-* **Đầu ra cuối Ngày 3:** A pass 100% `tests/test_mdp_model.py`; B có `astar_agent.py` chạy pass 100% ở `slip=0.0`; C có 4 map ẩn hợp lệ và khung `run_benchmarks.py` chạy được.
+* **Thành viên B (`feat/mdp-basic`):**
+  1. Tạo `experiments/mdp_basic_agent.py` với lớp `Agent` (`reset(obs)`, `act(obs)`), tham số `gamma = 0.99`, `eps = 1e-6`.
+  2. Dựng bảng chuyển trạng thái & thưởng theo `obs` (có thể đối chiếu logic với `MDPModel`), cài **Stationary Value Iteration** tính `V[state]`.
+  3. Cài **Policy Extraction** 1-step Expectimax để lưu bảng `policy[state]` cố định.
+* **Thành viên C (`feat/astar-bench`):**
+  1. Tạo `experiments/astar_agent.py` với lớp `Agent` (`reset(obs)`, `act(obs)`): cài heuristic Manhattan 2 giai đoạn $h(r, c, \text{carrying})$, A\* Graph Search bằng `heapq` và **Online Replanning** khi bị trượt lệch đường.
+  2. Chạy thử `python evaluate.py --agent experiments/astar_agent.py --seeds 10 --slip 0.0` (phải đạt `100%`) và `--slip 0.2`.
+  3. Tạo `experiments/custom_maps.py` chứa 4 bản đồ ẩn tự thiết kế (`narrow_corridor`, `u_trap`, `dense_obstacles`, `large_12x12`), kiểm tra hợp lệ qua `parse_grid`.
+* **Đầu ra cuối Ngày 3:** A pass 100% `tests/test_mdp_model.py`; B có khung `mdp_basic_agent.py` chạy được; C có `astar_agent.py` pass 100% ở `slip=0.0` và 4 map ẩn hợp lệ.
 
-#### Ngày 4 — Code vòng 2: Hoàn thiện Finite-Horizon VI, MDP Cơ bản & xuất JSON
+#### Ngày 4 — Code vòng 2: Hoàn thiện Finite-Horizon VI, Log MDP Cơ bản & Benchmark
 * **Thành viên A (`feat/mdp-improved`):**
   1. Cài **Synchronous Finite-Horizon Value Iteration ($\gamma = 1.0$)** trong `agent.py`: khởi tạo $V_0(s) = 0$, lặp $k = 1 \dots H$ (`H = obs['steps_remaining']`), tính `V_new[s]` hoàn toàn từ `V_old` và lưu bảng hành động tối ưu `policy[k][s]`.
   2. Cài **Deterministic Tie-Breaking**: khi chênh lệch $Q$-value giữa các hành động `< 1e-9`, ưu tiên hành động giảm khoảng cách Manhattan tới mục tiêu hiện tại, sau đó ưu tiên theo thứ tự cố định `('UP', 'RIGHT', 'DOWN', 'LEFT')`.
-  3. Cài `act(obs)` tra cứu $O(1)$ theo `(r, c, carrying)` và `steps_remaining`.
-  4. Chạy kiểm tra ngay `python evaluate.py --agent agent.py --seeds 10 --slip 0.2`.
-* **Thành viên B (`feat/astar-mdp-basic`):**
-  1. Tạo `experiments/mdp_basic_agent.py` cài **Stationary Value Iteration** (tham số `gamma` mặc định `0.99`, ngưỡng dừng `eps = 1e-6`, `max_iters = 1000`).
-  2. Cài bước **Policy Extraction** 1-step Expectimax để lưu bảng `policy[state]` cố định (không xét `steps_remaining`), ghi lại số vòng hội tụ `self.iterations` và thời gian `self.plan_time_ms`.
-  3. Chạy `python evaluate.py --agent experiments/mdp_basic_agent.py --seeds 10 --slip 0.2` và đối chiếu nhanh với `astar_agent.py`.
-* **Thành viên C (`feat/benchmarks`):**
-  1. Bổ sung vào `experiments/run_benchmarks.py` phần thống kê đủ 4 chỉ số tổng hợp **và** tách riêng từng bản đồ (`warehouse_a/b/c`), kèm thời gian chạy trung bình (ms/episode).
-  2. Cài hàm xuất kết quả ra file JSON và CSV vào thư mục `results/`.
-  3. Hỗ trợ đánh giá trên 4 bản đồ ẩn trong `custom_maps.py` bằng `Warehouse(grid=...)` (tuyệt đối không sửa `core/environment.py`).
+  3. Cài `act(obs)` tra cứu $O(1)$ theo `(r, c, carrying)` và `steps_remaining`; chạy `python evaluate.py --agent agent.py --seeds 10 --slip 0.2`.
+* **Thành viên B (`feat/mdp-basic`):**
+  1. Hoàn thiện `mdp_basic_agent.py`: ghi lại số vòng hội tụ `self.iterations` và thời gian `self.plan_time_ms`.
+  2. Chạy `python evaluate.py --agent experiments/mdp_basic_agent.py --seeds 10 --slip 0.2` và đối chiếu nhanh với `astar_agent.py`.
+* **Thành viên C (`feat/astar-bench`):**
+  1. Tạo `experiments/run_benchmarks.py` dùng `core.runner` để chạy hàng loạt cả 3 phiên bản, thống kê đủ 4 chỉ số tổng hợp **và** tách riêng từng bản đồ (`warehouse_a/b/c`), kèm thời gian chạy trung bình (ms/episode).
+  2. Cài hàm xuất kết quả ra file JSON vào thư mục `results/`, hỗ trợ chạy trên 4 bản đồ ẩn trong `custom_maps.py`.
 * **Đầu ra cuối Ngày 4:** Cả 3 phiên bản đều chạy trọn vẹn qua `evaluate.py`; `run_benchmarks.py` xuất được bảng tổng hợp và file JSON sạch vào `results/`.
 
 #### Ngày 5 — Chạy thử tích hợp & Họp Peer Teaching (Dạy chéo toàn nhóm)
@@ -125,9 +118,9 @@ flowchart LR
   1. Push cả 3 nhánh lên GitHub, chạy thử `run_benchmarks.py` trên 3 bản đồ công khai × 10 seeds (`slip = 0.2`) cho cả 3 phiên bản để có số liệu đối chiếu đầu tiên.
   2. Chạy lần lượt `python web/server.py --agent experiments/astar_agent.py` và `python web/server.py --agent agent.py` trên cùng 1 seed của `warehouse_b` và `warehouse_c` để cả nhóm xem trực tiếp sự khác biệt trong cách chọn đường đi.
 * **Buổi tối — Họp Peer Teaching (60–90 phút):**
-  3. **B trình bày (25 phút):** Giải thích chi tiết code A\* (trạng thái 2 tầng, tính admissible của heuristic, online replanning) và Stationary VI.
-  4. **A trình bày (30 phút):** Giải thích `MDPModel`, điều kiện shaping khi pickup, lý do phải dùng cập nhật đồng bộ (synchronous) cho Finite-Horizon VI, và cơ chế tie-breaking.
-  5. **C trình bày (20 phút):** Giải thích kiến trúc `run_benchmarks.py`, 4 bản đồ ẩn và cách tái lập từng thí nghiệm.
+  3. **C trình bày (25 phút):** Giải thích chi tiết code A\* (trạng thái 2 tầng, tính admissible của heuristic, online replanning) và khung `run_benchmarks.py`.
+  4. **B trình bày (20 phút):** Giải thích Stationary VI, ngưỡng hội tụ và Policy Extraction.
+  5. **A trình bày (30 phút):** Giải thích `MDPModel`, điều kiện shaping khi pickup, lý do phải dùng cập nhật đồng bộ (synchronous) cho Finite-Horizon VI, và cơ chế tie-breaking.
   6. **Phản biện chéo (15 phút):** Mỗi người đặt tối thiểu 2 câu hỏi sâu cho 2 bạn còn lại để vá ngay lỗ hổng kiến thức.
 * **Đầu ra cuối Ngày 5:** Có kết quả chạy nháp 3 phiên bản trên 30 episodes; cả 3 thành viên hiểu cách vận hành code của cả 2 bạn còn lại.
 
@@ -137,10 +130,10 @@ flowchart LR
   2. Thêm **Class-level Policy Cache** (giới hạn kích thước VD tối đa 64 mục) với khóa `(tuple(grid), slip_probability, max_steps, tuple(sorted(rewards.items())))`, kèm cờ `USE_CACHE = True` để dễ tắt khi đo cold-start.
   3. Thêm **Adaptive Fallback** cho bản đồ lớn: nếu `len(states) * max_steps > 200_000` thì tự chuyển sang *In-place Discounted VI ($\gamma = 0.99$)* có giới hạn số vòng/thời gian (~0.35s) để tránh timeout.
   4. Rà soát lại `agent.py`: chỉ dùng thư viện chuẩn Python, viết docstring và chú thích sạch đẹp, rõ ràng ở mọi hàm.
-* **Thành viên B (`feat/astar-mdp-basic`):**
+* **Thành viên B (`feat/mdp-basic`):**
   1. Viết `experiments/visualize_policy.py` in/vẽ **Policy Arrow Map** (`↑ → ↓ ←`) cho cả 2 tầng `carrying=False` và `carrying=True` cùng **Value Heatmap** trên `warehouse_a/b/c`.
   2. Bổ sung hàm vẽ so sánh trực tiếp 2 quỹ đạo (A\* vs MDP cải tiến) trên cùng 1 bản đồ và cùng 1 seed.
-* **Thành viên C (`feat/benchmarks`):**
+* **Thành viên C (`feat/astar-bench`):**
   1. Viết bộ kiểm thử áp lực `tests/test_agent_stress.py` để test chéo `agent.py` của A:
      * Kiểm tra chỉ dùng Python stdlib (không import thư viện ngoài).
      * Test `slip ∈ {0.0, 0.2, 0.5, 1.0}` đảm bảo không crash và luôn trả 1 trong 4 action hợp lệ.
@@ -151,8 +144,8 @@ flowchart LR
 
 #### Ngày 7 — Kiểm thử chéo (Cross-Testing) & Đóng băng `agent.py` (MVP Freeze)
 * **Quy trình Cross-Test 3 chiều trên GitHub Pull Request:**
-  1. **A review & test PR của B:** Chạy kiểm tra `astar_agent.py` và `mdp_basic_agent.py`, xác nhận heuristic admissible, kiểm tra sự hội tụ của VI và comment kết quả review lên PR.
-  2. **B review & test PR của C:** Chạy `run_benchmarks.py` 2 lần liên tiếp cùng seed để xác nhận tái lập 100%, kiểm tra 4 map ẩn đều giải được, comment review lên PR.
+  1. **A review & test PR của B:** Chạy kiểm tra `mdp_basic_agent.py` và `visualize_policy.py`, kiểm tra sự hội tụ của VI và comment kết quả review lên PR.
+  2. **B review & test PR của C:** Chạy kiểm tra `astar_agent.py` (tính admissible của heuristic), chạy `run_benchmarks.py` 2 lần liên tiếp cùng seed để xác nhận tái lập 100%, kiểm tra 4 map ẩn đều giải được, comment review lên PR.
   3. **C review & test PR của A:** Chạy `tests/test_mdp_model.py`, `tests/test_agent_stress.py`, `evaluate.py --agent agent.py --seeds 10 --slip 0.2`, chạy thử 5 episode trên `web/server.py`, và chạy `git diff main -- core/ web/` đảm bảo trả về rỗng (không sửa engine).
   4. Sửa dứt điểm toàn bộ lỗi phát hiện được, merge cả 3 PR vào `main`, gắn tag `v1.0-mvp` và lưu link PR làm bằng chứng cho `contributions.md`.
 * **Đầu ra cuối Ngày 7 (Mốc Tuần 1):** Nhánh `main` chốt bản `agent.py` sạch, pass toàn bộ test chéo và đạt ~100% `success_rate` trên bộ chuẩn 30 episodes (`slip = 0.2`).
