@@ -293,9 +293,9 @@ class Agent:
         return best_tied_action, best_q
 
     def _finite_horizon_vi(self, model, max_steps):
-        """Thuật toán chính: Finite-Horizon Value Iteration (gamma = 1.0).
+        """Finite-Horizon Value Iteration (gamma = 1.0).
         Tính ngược từ k = 1 (còn 1 bước cuối) lên k = max_steps (còn 100 bước).
-        Tính bảng mới hoàn toàn từ bảng cũ và dừng sớm (Early-Stop).
+        Tính bảng mới hoàn toàn từ bảng cũ và dừng sớm.
         """
         # Vòng k = 0 (hết giờ, còn 0 bước): mọi trạng thái có điểm bằng 0.0
         value_table = {}
@@ -342,7 +342,7 @@ class Agent:
         return policies, k_max
 
     def act(self, obs):
-        """Được gọi ở MỖI BƯỚC robot di chuyển thật: chỉ tra bảng đáp án đã tính sẵn."""
+        """Được gọi ở mỗi bước robot di chuyển thật"""
         position = obs['position']
         row = position[0]
         col = position[1]
