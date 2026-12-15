@@ -335,7 +335,6 @@ class Agent:
             value_table = new_value_table
 
             # Dừng sớm (Early-Stop): nếu cả bản đồ gần như hết đổi điểm -> dừng luôn cho nhanh
-            # Từ bước lớn hơn k_max trở đi, chiến lược tối ưu cũng giống hệt vòng k_max
             if max_delta < self.eps:
                 break
 
